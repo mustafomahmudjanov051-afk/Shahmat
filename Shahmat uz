@@ -1,0 +1,720 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Shahmat</title>
+  <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+  <style>
+    #board button {
+      font-family: "Segoe UI Symbol", "Apple Symbols", "Noto Sans Symbols 2", serif;
+    }
+    @media (prefers-reduced-motion: reduce) {
+      #board button { transition: none; }
+    }
+    dialog::backdrop { background: rgba(0, 0, 0, .6); }
+  </style>
+</head>
+<body class="font-sans min-h-screen bg-slate-950 text-slate-100">
+  <main class="mx-auto flex max-w-6xl flex-col items-center gap-6 px-4 py-16">
+    <header class="text-center">
+      <h1 class="m-0 text-3xl font-bold tracking-tight text-white sm:text-4xl">Shahmat</h1>
+      <p id="role-text" class="mt-2 text-base text-slate-400"></p>
+      <p id="nick-text" class="mt-1 text-base font-medium text-violet-300"></p>
+    </header>
+
+    <p id="status" class="min-h-6 text-center text-base font-medium text-slate-200" aria-live="polite"></p>
+
+    <div id="clocks" class="grid w-full max-w-[min(90vw,480px)] grid-cols-2 gap-3">
+      <div id="clock-player" class="rounded-xl bg-slate-900 px-4 py-3 text-center ring-1 ring-slate-700">
+        <p class="m-0 text-sm font-medium text-slate-400">Siz</p>
+        <p id="clock-player-time" class="m-0 text-2xl font-bold tabular-nums text-white">10:00</p>
+      </div>
+      <div id="clock-bot" class="rounded-xl bg-slate-900 px-4 py-3 text-center ring-1 ring-slate-700">
+        <p class="m-0 text-sm font-medium text-slate-400">Bot</p>
+        <p id="clock-bot-time" class="m-0 text-2xl font-bold tabular-nums text-white">10:00</p>
+      </div>
+    </div>
+
+    <div id="board" class="grid w-full max-w-[min(90vw,480px)] grid-cols-8 overflow-hidden rounded-2xl shadow-xl ring-1 ring-slate-700"></div>
+
+    <button id="restart-btn" type="button" class="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-violet-600 px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-violet-700 active:scale-[.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-600 cursor-pointer">
+      Yangi o'yin
+    </button>
+
+    <button id="hint-btn" type="button" class="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-white px-5 py-2.5 text-sm font-semibold text-slate-900 shadow-sm ring-1 ring-slate-300 transition hover:bg-slate-50 active:scale-[.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-600 cursor-pointer">
+      Podskazka
+    </button>
+
+    <button id="friend-btn" type="button" class="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-white px-5 py-2.5 text-sm font-semibold text-slate-900 shadow-sm ring-1 ring-slate-300 transition hover:bg-slate-50 active:scale-[.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-600 cursor-pointer">
+      Do'st qo'shish
+    </button>
+
+    <section id="friends-section" class="hidden w-full max-w-md rounded-2xl bg-slate-900 p-6 shadow-sm ring-1 ring-slate-700">
+      <h2 class="m-0 text-lg font-semibold tracking-tight text-white">Do'stlar</h2>
+      <form id="friend-form" class="mt-4 flex flex-col gap-3 sm:flex-row sm:items-end">
+        <div class="flex w-full flex-col gap-2">
+          <label for="friend-input" class="text-sm font-medium text-slate-200">Do'stingizning nikneymi</label>
+          <input id="friend-input" type="text" maxlength="20" autocomplete="off" class="w-full rounded-xl border border-slate-600 bg-slate-950 px-4 py-2.5 text-base text-white placeholder:text-slate-500 outline-none focus:border-violet-500 focus:ring-4 focus:ring-violet-500/15" placeholder="Masalan: Ali" />
+        </div>
+        <button type="submit" class="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-violet-600 px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-violet-700 active:scale-[.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-600 cursor-pointer">
+          Qo'shish
+        </button>
+      </form>
+      <p id="friend-error" role="alert" class="mt-2 hidden text-sm text-red-400"></p>
+      <ul id="friends-list" class="mt-4 flex list-none flex-col gap-2 p-0"></ul>
+    </section>
+  </main>
+
+  <dialog id="nick-dialog" class="m-auto w-[min(90vw,400px)] rounded-2xl bg-slate-900 p-6 text-slate-100 shadow-xl ring-1 ring-slate-700 backdrop:bg-black/60">
+    <form id="nick-form" class="flex flex-col gap-5">
+      <h2 class="m-0 text-xl font-semibold tracking-tight text-white">Nikneymingizni kiriting</h2>
+      <div class="flex flex-col gap-2">
+        <label for="nick-input" class="text-sm font-medium text-slate-200">Nikneym</label>
+        <input id="nick-input" type="text" required maxlength="20" autocomplete="off" class="w-full rounded-xl border border-slate-600 bg-slate-950 px-4 py-2.5 text-base text-white placeholder:text-slate-500 outline-none focus:border-violet-500 focus:ring-4 focus:ring-violet-500/15" placeholder="Masalan: Shohruh" />
+      </div>
+      <button type="submit" class="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-violet-600 px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-violet-700 active:scale-[.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-600 cursor-pointer">
+        Saqlash
+      </button>
+    </form>
+  </dialog>
+
+  <script>
+// Shahmat o'yini: qoidalar, bot va interfeys.
+// Taxta: board[qator][ustun], qator 0 — 8-qator (qora tomon), qator 7 — 1-qator (oq tomon).
+// Dona kodi: rang + tur, masalan "wK" — oq shoh, "bN" — qora ot.
+
+const PIECE_GLYPH = {
+  wK: '♔', wQ: '♕', wR: '♖', wB: '♗', wN: '♘', wP: '♙',
+  bK: '♚', bQ: '♛', bR: '♜', bB: '♝', bN: '♞', bP: '♟',
+};
+
+const FILES = 'abcdefgh';
+const VALUE = { P: 100, N: 320, B: 330, R: 500, Q: 900, K: 0 };
+const MATE = 100000;
+
+const ORTH = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+const DIAG = [[1, 1], [1, -1], [-1, 1], [-1, -1]];
+const ALL = [...ORTH, ...DIAG];
+const KNIGHT = [[2, 1], [2, -1], [-2, 1], [-2, -1], [1, 2], [1, -2], [-1, 2], [-1, -2]];
+
+const boardEl = document.getElementById('board');
+const statusEl = document.getElementById('status');
+const restartBtn = document.getElementById('restart-btn');
+const roleEl = document.getElementById('role-text');
+
+// Boshlang'ich taxta
+function initialBoard() {
+  const b = Array.from({ length: 8 }, () => Array(8).fill(null));
+  const back = ['R', 'N', 'B', 'Q', 'K', 'B', 'N', 'R'];
+  for (let c = 0; c < 8; c++) {
+    b[0][c] = 'b' + back[c];
+    b[1][c] = 'bP';
+    b[6][c] = 'wP';
+    b[7][c] = 'w' + back[c];
+  }
+  return b;
+}
+
+// Yangi o'yin holati
+function newState() {
+  return {
+    board: initialBoard(),
+    turn: 'w',
+    castle: { wK: true, wQ: true, bK: true, bQ: true },
+    ep: null, // en passant uchun o'tish mumkin bo'lgan katak [r, c]
+  };
+}
+
+function inBounds(r, c) {
+  return r >= 0 && r < 8 && c >= 0 && c < 8;
+}
+
+// Katak "by" rangli donalar tomonidan urilganmi
+function isAttacked(board, r, c, by) {
+  // Piyoda: oq piyoda (r+1) dan yuqoriga, qora piyoda (r-1) dan pastga uradi
+  const pawnRow = by === 'w' ? r + 1 : r - 1;
+  for (const dc of [-1, 1]) {
+    if (inBounds(pawnRow, c + dc) && board[pawnRow][c + dc] === by + 'P') return true;
+  }
+  for (const [dr, dc] of KNIGHT) {
+    const nr = r + dr, nc = c + dc;
+    if (inBounds(nr, nc) && board[nr][nc] === by + 'N') return true;
+  }
+  for (const [dr, dc] of ALL) {
+    const nr = r + dr, nc = c + dc;
+    if (inBounds(nr, nc) && board[nr][nc] === by + 'K') return true;
+  }
+  // Uzoq yurувchi donalar: diagonal bo'yicha B yoki Q, to'g'ri chiziq bo'yicha R yoki Q
+  for (const [dr, dc] of DIAG) {
+    let nr = r + dr, nc = c + dc;
+    while (inBounds(nr, nc)) {
+      const p = board[nr][nc];
+      if (p) {
+        if (p[0] === by && (p[1] === 'B' || p[1] === 'Q')) return true;
+        break;
+      }
+      nr += dr; nc += dc;
+    }
+  }
+  for (const [dr, dc] of ORTH) {
+    let nr = r + dr, nc = c + dc;
+    while (inBounds(nr, nc)) {
+      const p = board[nr][nc];
+      if (p) {
+        if (p[0] === by && (p[1] === 'R' || p[1] === 'Q')) return true;
+        break;
+      }
+      nr += dr; nc += dc;
+    }
+  }
+  return false;
+}
+
+function findKing(board, color) {
+  for (let r = 0; r < 8; r++) {
+    for (let c = 0; c < 8; c++) {
+      if (board[r][c] === color + 'K') return [r, c];
+    }
+  }
+  return null;
+}
+
+function inCheck(board, color) {
+  const k = findKing(board, color);
+  if (!k) return false;
+  return isAttacked(board, k[0], k[1], color === 'w' ? 'b' : 'w');
+}
+
+function makeMove(fr, fc, tr, tc, extra = {}) {
+  return {
+    from: [fr, fc],
+    to: [tr, tc],
+    promo: !!extra.promo,
+    ep: !!extra.ep,
+    castle: extra.castle || null,
+  };
+}
+
+// Qoidaga zid bo'lishi mumkin bo'lgan (shoh xavf ostida qoldiradigan ham) yurishlar
+function pseudoMoves(state, color) {
+  const { board, castle, ep } = state;
+  const enemy = color === 'w' ? 'b' : 'w';
+  const moves = [];
+
+  for (let r = 0; r < 8; r++) {
+    for (let c = 0; c < 8; c++) {
+      const p = board[r][c];
+      if (!p || p[0] !== color) continue;
+      const t = p[1];
+
+      if (t === 'P') {
+        const dir = color === 'w' ? -1 : 1;
+        const startRow = color === 'w' ? 6 : 1;
+        const promoRow = color === 'w' ? 0 : 7;
+        const nr = r + dir;
+        if (inBounds(nr, c) && !board[nr][c]) {
+          moves.push(makeMove(r, c, nr, c, { promo: nr === promoRow }));
+          const n2 = r + 2 * dir;
+          if (r === startRow && !board[n2][c]) moves.push(makeMove(r, c, n2, c));
+        }
+        for (const dc of [-1, 1]) {
+          const cc = c + dc;
+          if (!inBounds(nr, cc)) continue;
+          const target = board[nr][cc];
+          if (target && target[0] === enemy) {
+            moves.push(makeMove(r, c, nr, cc, { promo: nr === promoRow }));
+          } else if (ep && ep[0] === nr && ep[1] === cc) {
+            moves.push(makeMove(r, c, nr, cc, { ep: true }));
+          }
+        }
+      } else if (t === 'N') {
+        for (const [dr, dc] of KNIGHT) {
+          const nr = r + dr, nc = c + dc;
+          if (inBounds(nr, nc) && (!board[nr][nc] || board[nr][nc][0] === enemy)) {
+            moves.push(makeMove(r, c, nr, nc));
+          }
+        }
+      } else if (t === 'K') {
+        for (const [dr, dc] of ALL) {
+          const nr = r + dr, nc = c + dc;
+          if (inBounds(nr, nc) && (!board[nr][nc] || board[nr][nc][0] === enemy)) {
+            moves.push(makeMove(r, c, nr, nc));
+          }
+        }
+        // Rokirovka: shoh va tura o'z joyida, yo'l bo'sh, shoh o'tadigan kataklar urilmagan
+        const row = color === 'w' ? 7 : 0;
+        if (r === row && c === 4 && !isAttacked(board, row, 4, enemy)) {
+          if (castle[color + 'K'] && !board[row][5] && !board[row][6] &&
+              board[row][7] === color + 'R' &&
+              !isAttacked(board, row, 5, enemy) && !isAttacked(board, row, 6, enemy)) {
+            moves.push(makeMove(row, 4, row, 6, { castle: 'K' }));
+          }
+          if (castle[color + 'Q'] && !board[row][1] && !board[row][2] && !board[row][3] &&
+              board[row][0] === color + 'R' &&
+              !isAttacked(board, row, 3, enemy) && !isAttacked(board, row, 2, enemy)) {
+            moves.push(makeMove(row, 4, row, 2, { castle: 'Q' }));
+          }
+        }
+      } else {
+        // B, R, Q: uzoq yurish
+        const dirs = t === 'B' ? DIAG : t === 'R' ? ORTH : ALL;
+        for (const [dr, dc] of dirs) {
+          let nr = r + dr, nc = c + dc;
+          while (inBounds(nr, nc)) {
+            const tg = board[nr][nc];
+            if (!tg) {
+              moves.push(makeMove(r, c, nr, nc));
+            } else {
+              if (tg[0] === enemy) moves.push(makeMove(r, c, nr, nc));
+              break;
+            }
+            nr += dr; nc += dc;
+          }
+        }
+      }
+    }
+  }
+  return moves;
+}
+
+// Yurishni bajarib, yangi holat qaytaradi (eski holat o'zgarmaydi)
+function applyMove(state, m) {
+  const b = state.board.map((row) => row.slice());
+  const [fr, fc] = m.from;
+  const [tr, tc] = m.to;
+  const p = b[fr][fc];
+  const color = p[0];
+  const type = p[1];
+
+  b[fr][fc] = null;
+  if (m.ep) b[fr][tc] = null; // en passant: olinadigan piyoda boshqa katakda
+  if (m.castle) {
+    if (m.castle === 'K') {
+      b[fr][5] = b[fr][7];
+      b[fr][7] = null;
+    } else {
+      b[fr][3] = b[fr][0];
+      b[fr][0] = null;
+    }
+  }
+  // Piyoda oxirgi qatorga yetsa, avtomatik vazir bo'ladi
+  b[tr][tc] = m.promo ? color + 'Q' : p;
+
+  const castle = { ...state.castle };
+  if (type === 'K') {
+    castle[color + 'K'] = false;
+    castle[color + 'Q'] = false;
+  }
+  const corners = { '7,0': 'wQ', '7,7': 'wK', '0,0': 'bQ', '0,7': 'bK' };
+  for (const key of [`${fr},${fc}`, `${tr},${tc}`]) {
+    if (corners[key]) castle[corners[key]] = false;
+  }
+
+  const ep = type === 'P' && Math.abs(tr - fr) === 2 ? [(fr + tr) / 2, fc] : null;
+
+  return { board: b, turn: color === 'w' ? 'b' : 'w', castle, ep };
+}
+
+// Shoh xavf ostida qolmaydigan yurishlar
+function legalMoves(state) {
+  return pseudoMoves(state, state.turn).filter(
+    (m) => !inCheck(applyMove(state, m).board, state.turn)
+  );
+}
+
+// Taxta bahosi: bot foydasiga musbat
+function evaluate(board, botColor) {
+  let s = 0;
+  for (let r = 0; r < 8; r++) {
+    for (let c = 0; c < 8; c++) {
+      const p = board[r][c];
+      if (!p) continue;
+      const sign = p[0] === botColor ? 1 : -1;
+      const t = p[1];
+      // Markazga yaqinlik bonusi
+      const cen = (3.5 - Math.abs(r - 3.5)) + (3.5 - Math.abs(c - 3.5));
+      let pos = 0;
+      if (t === 'P') pos = cen * 2;
+      else if (t === 'N' || t === 'B') pos = cen * 3;
+      s += sign * (VALUE[t] + pos);
+    }
+  }
+  return s;
+}
+
+// Minimax: botColor uchun eng yaxshi baho
+function search(state, depth, botColor) {
+  if (depth === 0) return evaluate(state.board, botColor);
+  const moves = legalMoves(state);
+  if (moves.length === 0) {
+    if (inCheck(state.board, state.turn)) {
+      return state.turn === botColor ? -MATE : MATE;
+    }
+    return 0; // pat
+  }
+  let best = state.turn === botColor ? -Infinity : Infinity;
+  for (const m of moves) {
+    const v = search(applyMove(state, m), depth - 1, botColor);
+    best = state.turn === botColor ? Math.max(best, v) : Math.min(best, v);
+  }
+  return best;
+}
+
+// Bot yurishini tanlash: 2 yarim yurish chuqurlik, teng baholarda tasodifiy
+function chooseBotMove(state) {
+  const moves = legalMoves(state);
+  let best = -Infinity;
+  let bestMoves = [];
+  for (const m of moves) {
+    const v = search(applyMove(state, m), 1, botColorOf());
+    if (v > best) {
+      best = v;
+      bestMoves = [m];
+    } else if (v === best) {
+      bestMoves.push(m);
+    }
+  }
+  return bestMoves[Math.floor(Math.random() * bestMoves.length)];
+}
+
+// Interfeys holati
+let playerColor = 'w'; // siz qaysi rangda o'ynayotganingiz; har yangi o'yinda almashadi
+
+function botColorOf() {
+  return playerColor === 'w' ? 'b' : 'w';
+}
+
+let game = newState();
+let selected = null; // tanlangan dona [r, c]
+let last = null;     // oxirgi yurish [from, to]
+let busy = false;    // bot o'ylayotgani
+let botTimer = null;
+let hint = null;     // podskazka yurishi (faqat tugma bosilganda)
+
+// Soat: har bir o'yinchiga 10 daqiqa
+const TIME_MS = 10 * 60 * 1000;
+let clockMs = { w: TIME_MS, b: TIME_MS }; // qolgan vaqt, millisekundda
+let timedOut = null; // vaqti tugagan rang yoki null
+let lastTick = null; // vaqt oxirgi hisoblangan payt
+const clockCardEls = { player: document.getElementById('clock-player'), bot: document.getElementById('clock-bot') };
+const clockTimeEls = { player: document.getElementById('clock-player-time'), bot: document.getElementById('clock-bot-time') };
+
+function isOver() {
+  return timedOut !== null || legalMoves(game).length === 0;
+}
+
+// Vaqtni hisoblash: faqat yurayotgan o'yinchining vaqti kamayadi
+function commitClock() {
+  const now = Date.now();
+  // Nikneym kiritilmagan yoki o'yin tugagan bo'lsa vaqt kamaymaydi
+  if (lastTick !== null && nick && timedOut === null && !isOver()) {
+    clockMs[game.turn] = Math.max(0, clockMs[game.turn] - (now - lastTick));
+    if (clockMs[game.turn] === 0) timedOut = game.turn;
+  }
+  lastTick = now;
+}
+
+// Vaqtni mm:ss ko'rinishida chiqarish
+function formatTime(ms) {
+  const total = Math.ceil(ms / 1000);
+  const mm = String(Math.floor(total / 60)).padStart(2, '0');
+  const ss = String(total % 60).padStart(2, '0');
+  return `${mm}:${ss}`;
+}
+
+function renderClocks() {
+  const colors = { player: playerColor, bot: botColorOf() };
+  for (const who of ['player', 'bot']) {
+    const color = colors[who];
+    const ms = clockMs[color];
+    const active = !isOver() && game.turn === color;
+    clockTimeEls[who].textContent = formatTime(ms);
+    clockCardEls[who].classList.toggle('ring-violet-500', active);
+    clockCardEls[who].classList.toggle('ring-slate-700', !active);
+    clockTimeEls[who].classList.toggle('text-red-400', ms < 60000);
+    clockTimeEls[who].classList.toggle('text-white', ms >= 60000);
+  }
+}
+
+// Har 250 ms da vaqtni yangilaydi; vaqt tugasa taxta va holatni qayta chizadi
+function tick() {
+  const was = timedOut;
+  commitClock();
+  renderClocks();
+  if (timedOut !== was) {
+    render();
+    updateStatus();
+  }
+}
+
+function updateStatus() {
+  roleEl.textContent = `Siz ${playerColor === 'w' ? 'oq' : 'qora'} donalar bilan yurasiz. Bot ${playerColor === 'w' ? 'qora' : 'oq'} donalar bilan o'ynaydi.`;
+  const legal = legalMoves(game);
+  const check = inCheck(game.board, game.turn);
+  let text;
+  if (timedOut) {
+    text = timedOut === playerColor ? 'Vaqt tugadi! Bot yutdi.' : 'Vaqt tugadi! Siz yutdingiz!';
+  } else if (legal.length === 0) {
+    if (check) {
+      text = game.turn === playerColor ? 'Mat! Bot yutdi.' : 'Mat! Siz yutdingiz!';
+    } else {
+      text = 'Pat! Durang.';
+    }
+  } else if (busy) {
+    text = "Bot o'ylamoqda...";
+  } else if (check) {
+    text = 'Shohingiz xavf ostida! Sizning navbatingiz.';
+  } else {
+    text = `Sizning navbatingiz (${playerColor === 'w' ? 'oq' : 'qora'}).`;
+  }
+  statusEl.textContent = text;
+}
+
+function render() {
+  boardEl.innerHTML = '';
+  const legal = selected
+    ? legalMoves(game).filter((m) => m.from[0] === selected[0] && m.from[1] === selected[1])
+    : [];
+
+  for (let dr = 0; dr < 8; dr++) {
+    for (let dc = 0; dc < 8; dc++) {
+      // Qora tomondan o'ynaganda taxta 180 gradusga buriladi: o'z donalaringiz pastda turadi
+      const r = playerColor === 'b' ? 7 - dr : dr;
+      const c = playerColor === 'b' ? 7 - dc : dc;
+      const sq = document.createElement('button');
+      sq.type = 'button';
+      sq.dataset.r = r;
+      sq.dataset.c = c;
+
+      const isLight = (r + c) % 2 === 0;
+      const inLast = last && last.some(([lr, lc]) => lr === r && lc === c);
+      const isSel = selected && selected[0] === r && selected[1] === c;
+      const isHint = hint && ((hint.from[0] === r && hint.from[1] === c) || (hint.to[0] === r && hint.to[1] === c));
+
+      let bg;
+      if (isLight) bg = inLast ? 'bg-violet-200' : 'bg-slate-300';
+      else bg = inLast ? 'bg-violet-500' : 'bg-slate-600';
+
+      sq.className = [
+        'relative flex aspect-square cursor-pointer select-none items-center justify-center transition-colors motion-reduce:transition-none',
+        bg,
+        isSel ? 'ring-4 ring-inset ring-violet-600' : '',
+        isHint && !isSel ? 'ring-4 ring-inset ring-amber-400' : '',
+      ].join(' ');
+      sq.setAttribute('aria-label', FILES[c] + (8 - r));
+
+      const p = game.board[r][c];
+      if (p) {
+        const span = document.createElement('span');
+        span.textContent = PIECE_GLYPH[p];
+        span.className = 'text-4xl leading-none sm:text-5xl ' +
+          (p[0] === 'w' ? 'text-white drop-shadow-[0_0_1px_#000]' : 'text-slate-900');
+        sq.appendChild(span);
+      }
+
+      if (legal.some((m) => m.to[0] === r && m.to[1] === c)) {
+        const dot = document.createElement('span');
+        dot.className = p
+          ? 'pointer-events-none absolute inset-1 rounded-full ring-4 ring-violet-600/70'
+          : 'pointer-events-none absolute size-4 rounded-full bg-violet-600/70';
+        sq.appendChild(dot);
+      }
+
+      boardEl.appendChild(sq);
+    }
+  }
+}
+
+function botTurn() {
+  busy = true;
+  updateStatus();
+  botTimer = setTimeout(() => {
+    commitClock();
+    if (timedOut) return; // bot vaqti tugagan bo'lsa yurmaydi
+    const m = chooseBotMove(game);
+    game = applyMove(game, m);
+    last = [m.from, m.to];
+    busy = false;
+    render();
+    updateStatus();
+  }, 400);
+}
+
+function playerMove(m) {
+  commitClock(); // yurishdan oldin o'yinchining vaqtini hisoblaymiz
+  game = applyMove(game, m);
+  last = [m.from, m.to];
+  selected = null;
+  hint = null;
+  render();
+  updateStatus();
+  if (!isOver()) botTurn();
+}
+
+boardEl.addEventListener('click', (e) => {
+  const sq = e.target.closest('button');
+  if (!sq || !boardEl.contains(sq)) return;
+  if (busy || isOver()) return;
+
+  const r = Number(sq.dataset.r);
+  const c = Number(sq.dataset.c);
+
+  if (selected) {
+    const mv = legalMoves(game).find(
+      (m) => m.from[0] === selected[0] && m.from[1] === selected[1] &&
+             m.to[0] === r && m.to[1] === c
+    );
+    if (mv) {
+      playerMove(mv);
+      return;
+    }
+  }
+
+  const p = game.board[r][c];
+  selected = p && p[0] === playerColor && game.turn === playerColor ? [r, c] : null;
+  render();
+});
+
+restartBtn.addEventListener('click', () => {
+  clearTimeout(botTimer);
+  playerColor = playerColor === 'w' ? 'b' : 'w';
+  game = newState();
+  selected = null;
+  last = null;
+  hint = null;
+  clockMs = { w: TIME_MS, b: TIME_MS };
+  timedOut = null;
+  lastTick = Date.now();
+  busy = false;
+  render();
+  updateStatus();
+  if (game.turn !== playerColor) botTurn(); // oq bot bo'lsa, u birinchi yuradi
+});
+
+// Podskazka: o'yinchi uchun eng yaxshi yurishni topadi
+function hintMove() {
+  const moves = legalMoves(game);
+  let best = -Infinity;
+  let bestMoves = [];
+  for (const m of moves) {
+    const v = search(applyMove(game, m), 1, playerColor);
+    if (v > best) {
+      best = v;
+      bestMoves = [m];
+    } else if (v === best) {
+      bestMoves.push(m);
+    }
+  }
+  return bestMoves[Math.floor(Math.random() * bestMoves.length)];
+}
+
+const hintBtn = document.getElementById('hint-btn');
+
+hintBtn.addEventListener('click', () => {
+  if (busy || isOver() || game.turn !== playerColor) return;
+  const m = hintMove();
+  if (!m) return;
+  hint = m;
+  selected = null;
+  render();
+});
+
+// Nikneym va do'stlar
+const NICK_KEY = 'shahmat_nick';
+const FRIENDS_KEY = 'shahmat_friends';
+const nickDialog = document.getElementById('nick-dialog');
+const nickForm = document.getElementById('nick-form');
+const nickInput = document.getElementById('nick-input');
+const nickText = document.getElementById('nick-text');
+const friendBtn = document.getElementById('friend-btn');
+const friendsSection = document.getElementById('friends-section');
+const friendForm = document.getElementById('friend-form');
+const friendInput = document.getElementById('friend-input');
+const friendError = document.getElementById('friend-error');
+const friendsList = document.getElementById('friends-list');
+
+let nick = localStorage.getItem(NICK_KEY) || '';
+
+// Saqlangan do'stlar ro'yxatini o'qish; buzilgan ma'lumot bo'lsa bo'sh ro'yxat
+function loadFriends() {
+  try {
+    const data = JSON.parse(localStorage.getItem(FRIENDS_KEY) || '[]');
+    return Array.isArray(data) ? data.filter((x) => typeof x === 'string') : [];
+  } catch (e) {
+    return [];
+  }
+}
+
+let friends = loadFriends();
+
+function renderNick() {
+  nickText.textContent = nick ? `Salom, ${nick}!` : '';
+}
+
+function showFriendError(msg) {
+  friendError.textContent = msg;
+  friendError.classList.toggle('hidden', !msg);
+}
+
+function renderFriends() {
+  friendsList.innerHTML = '';
+  if (friends.length === 0) {
+    const empty = document.createElement('li');
+    empty.className = 'text-sm text-slate-400';
+    empty.textContent = "Hali do'stlar yo'q.";
+    friendsList.appendChild(empty);
+    return;
+  }
+  for (const f of friends) {
+    const li = document.createElement('li');
+    li.className = 'rounded-xl bg-slate-950 px-4 py-2.5 text-base text-slate-100 ring-1 ring-slate-700';
+    li.textContent = f;
+    friendsList.appendChild(li);
+  }
+}
+
+nickForm.addEventListener('submit', (e) => {
+  e.preventDefault();
+  const v = nickInput.value.trim();
+  if (!v) return;
+  nick = v;
+  localStorage.setItem(NICK_KEY, nick);
+  nickDialog.close();
+  renderNick();
+});
+
+// Nikneym kiritilmaguncha oynani Esc bilan yopib bo'lmaydi
+nickDialog.addEventListener('cancel', (e) => {
+  if (!nick) e.preventDefault();
+});
+
+friendBtn.addEventListener('click', () => {
+  friendsSection.classList.toggle('hidden');
+  if (!friendsSection.classList.contains('hidden')) friendInput.focus();
+});
+
+friendForm.addEventListener('submit', (e) => {
+  e.preventDefault();
+  const name = friendInput.value.trim();
+  if (!name) return showFriendError('Nikneymni kiriting.');
+  if (name.toLowerCase() === nick.toLowerCase()) return showFriendError("O'zingizni do'st qilib qo'sha olmaysiz.");
+  if (friends.some((f) => f.toLowerCase() === name.toLowerCase())) return showFriendError("Bu do'st allaqachon ro'yxatda.");
+  friends.push(name);
+  localStorage.setItem(FRIENDS_KEY, JSON.stringify(friends));
+  friendInput.value = '';
+  showFriendError('');
+  renderFriends();
+});
+
+render();
+updateStatus();
+renderNick();
+renderFriends();
+renderClocks();
+setInterval(tick, 250);
+if (!nick) nickDialog.showModal();
+
+  </script>
+</body>
+</html>
